@@ -4,12 +4,13 @@ import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
+from compressible import render as render_compressible
 
 st.set_page_config(page_title='Control Valve Studio',page_icon='🎛️',layout='wide')
 st.markdown('''<style>.block-container{padding-top:1.2rem;max-width:1450px}div[data-testid="stMetric"]{background:#102c40;border:1px solid #22536b;border-radius:12px;padding:12px}div[data-testid="stMetric"] *{color:#eef9ff!important}.stTabs [data-baseweb="tab"]{font-weight:700}</style>''',unsafe_allow_html=True)
 st.title('🎛️ Control Valve Studio')
-st.caption('HYSYS-inspired interactive liquid control-valve sizing, reverse Cv capacity, travel curves and operating envelopes')
-st.warning('Preliminary LIQUID service only. Assumes turbulent Newtonian liquid, no reducers (Fp=1), no viscosity correction (FR=1). Verify against IEC 60534-2-1 / ISA-75.01.01 and vendor data. Flashing, cavitation, noise and actuator selection require specialist verification.')
+st.caption('HYSYS-inspired liquid, gas and steam control-valve sizing, reverse Cv capacity, travel curves and operating envelopes')
+st.warning('PRELIMINARY engineering screening. Liquid, gas and steam modules are simplified IEC-style models, not certified sizing. Verify fluid properties, vendor factors and results against IEC 60534-2-1 / ISA-75.01.01 and manufacturer sizing software.')
 with st.sidebar:
     st.header('Project / Valve')
     tag=st.text_input('Valve tag','FV-101')
@@ -46,7 +47,7 @@ def frac(opening):
     # normalized equal percentage approximation, exact endpoints 0 and 1
     return (np.power(rangeability,x)-1)/(rangeability-1)
 
-sizing, reverse, curves, report=st.tabs(['01  Sizing cases','02  Reverse Cv → Flow','03  Valve characteristic','04  Engineering report'])
+sizing, reverse, curves, gassteam, report=st.tabs(['01  Liquid sizing','02  Liquid reverse Cv → Flow','03  Valve characteristic','04  Gas & Steam','05  Engineering report'])
 with sizing:
     st.subheader('Operating envelope')
     st.caption('All pressures below are **absolute bar**. Cv uses US gallons per minute at 1 psi convention. Flow is actual liquid m³/h.')
@@ -116,6 +117,8 @@ with curves:
         st.plotly_chart(fig,use_container_width=True)
         st.caption('Flow curve is calculated at fixed upstream/downstream pressures, not a complete installed system characteristic.')
     else: st.error('Enter P1 > P2 and P1 > Pv for the flow curve.')
+with gassteam:
+    render_compressible(rated_cv,characteristic,rangeability,frac,tag)
 with report:
     st.subheader('Calculation basis and export')
     st.latex(r'K_v=Q\sqrt{SG/\Delta P_{sizing}}\qquad C_v=K_v/0.865')
